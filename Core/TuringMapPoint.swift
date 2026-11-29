@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct TuringMapPoint: Hashable {
+nonisolated struct TuringMapPoint: Hashable, Sendable {
     let f: Double
     let k: Double
     

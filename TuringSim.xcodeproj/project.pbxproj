@@ -7,7 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2B1CFC1730BB9B36008D2F8C /* run-turing-tool in Resources */ = {isa = PBXBuildFile; fileRef = 2B1CFC1630BB9B26008D2F8C /* run-turing-tool */; };
 		2BE2D9E82FA6C45900C022BB /* SharedAssets in Frameworks */ = {isa = PBXBuildFile; productRef = 2BE2D9E72FA6C45900C022BB /* SharedAssets */; };
+		2BF1A0012FC0000000A1B2C3 /* ArgumentParser in Frameworks */ = {isa = PBXBuildFile; productRef = 2BF1A0022FC0000000A1B2C3 /* ArgumentParser */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -43,6 +45,7 @@
 		2B051E6B2FA421BF00C04717 /* code-review-2026-04-29.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "code-review-2026-04-29.md"; sourceTree = "<group>"; };
 		2B051E6D2FA421BF00C04717 /* architecture.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = architecture.md; sourceTree = "<group>"; };
 		2B0E1E102FA2EC4F00D86260 /* SWIFTUI.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = SWIFTUI.md; sourceTree = "<group>"; };
+		2B1CFC1630BB9B26008D2F8C /* run-turing-tool */ = {isa = PBXFileReference; lastKnownFileType = text; path = "run-turing-tool"; sourceTree = "<group>"; };
 		2B6AE42A2FA6B4AC00D94158 /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
 		2B8345AE2ED25A7000227F52 /* TuringSim.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TuringSim.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2B8345BB2ED25A7200227F52 /* TuringSimTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TuringSimTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -65,9 +68,24 @@
 		2B8346122ED38D9400227F52 /* Exceptions for "Core" folder in "TuringTool" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				ContourSimplifier.swift,
+				ExportSchedule.swift,
+				FieldPoint.swift,
+				FieldRegion.swift,
+				IsoContour.swift,
+				IsoContourExtractor.swift,
+				OtsuThreshold.swift,
+				PatternVectorizer.swift,
+				ScalarField.swift,
+				SeededGenerator.swift,
 				SimActor.swift,
 				SimEngine.swift,
+				SimPreset.swift,
+				SimRefinement.swift,
 				SimSnapshot.swift,
+				SVGDocument.swift,
+				SVGPathBuilder.swift,
+				ThresholdSweep.swift,
 				TuringMapPoint.swift,
 			);
 			target = 2B8345E52ED37FF500227F52 /* TuringTool */;
@@ -172,6 +190,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2BF1A0012FC0000000A1B2C3 /* ArgumentParser in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -235,6 +254,7 @@
 				2BC0A984D9EC65FD4FFB12FF /* Configurations */,
 				2B051E6E2FA421BF00C04717 /* docs */,
 				2B0E1E102FA2EC4F00D86260 /* SWIFTUI.md */,
+				2B1CFC1630BB9B26008D2F8C /* run-turing-tool */,
 				2BB8A0532F0B0EE3006FDA5D /* .gitignore */,
 				2BA4DE3B2F476B0E000292ED /* Shaders */,
 				2BB8A0A32F0B1112006FDA5D /* Data */,
@@ -370,6 +390,7 @@
 			);
 			name = TuringTool;
 			packageProductDependencies = (
+				2BF1A0022FC0000000A1B2C3 /* ArgumentParser */,
 			);
 			productName = TuringTool;
 			productReference = 2B8345E62ED37FF500227F52 /* TuringTool */;
@@ -412,6 +433,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				2BE2D9E42FA6C42600C022BB /* XCLocalSwiftPackageReference "Packages/SharedAssets" */,
+				2BF1A0032FC0000000A1B2C3 /* XCRemoteSwiftPackageReference "swift-argument-parser" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 2B8345AF2ED25A7000227F52 /* Products */;
@@ -431,6 +453,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2B1CFC1730BB9B36008D2F8C /* run-turing-tool in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -622,11 +645,27 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		2BF1A0032FC0000000A1B2C3 /* XCRemoteSwiftPackageReference "swift-argument-parser" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-argument-parser";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.5.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		2BE2D9E72FA6C45900C022BB /* SharedAssets */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 2BE2D9E42FA6C42600C022BB /* XCLocalSwiftPackageReference "Packages/SharedAssets" */;
 			productName = SharedAssets;
+		};
+		2BF1A0022FC0000000A1B2C3 /* ArgumentParser */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2BF1A0032FC0000000A1B2C3 /* XCRemoteSwiftPackageReference "swift-argument-parser" */;
+			productName = ArgumentParser;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

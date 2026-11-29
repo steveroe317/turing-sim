@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct SimSnapshot: Sendable {
+nonisolated struct SimSnapshot: Sendable {
     let generation: Int
     let cellsPerEdge: Int
     let A: [Double]

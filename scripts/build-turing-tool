@@ -1,0 +1,4 @@
+#! /bin/bash
+
+xcodebuild -project TuringSim.xcodeproj -scheme TuringTool \
+  -configuration Release -derivedDataPath .build build

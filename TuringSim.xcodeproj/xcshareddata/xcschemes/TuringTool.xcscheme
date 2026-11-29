@@ -29,8 +29,6 @@
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES"
       shouldAutocreateTestPlan = "YES">
-      <Testables>
-      </Testables>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"
@@ -45,12 +43,12 @@
       <BuildableProductRunnable
          runnableDebuggingMode = "0">
          <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "2B8345E52ED37FF500227F52"
-               BuildableName = "TuringTool"
-               BlueprintName = "TuringTool"
-               ReferencedContainer = "container:TuringSim.xcodeproj">
-            </BuildableReference>
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "2B8345E52ED37FF500227F52"
+            BuildableName = "TuringTool"
+            BlueprintName = "TuringTool"
+            ReferencedContainer = "container:TuringSim.xcodeproj">
+         </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
    <ProfileAction
@@ -62,12 +60,12 @@
       <BuildableProductRunnable
          runnableDebuggingMode = "0">
          <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "2B8345E52ED37FF500227F52"
-               BuildableName = "TuringTool"
-               BlueprintName = "TuringTool"
-               ReferencedContainer = "container:TuringSim.xcodeproj">
-            </BuildableReference>
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "2B8345E52ED37FF500227F52"
+            BuildableName = "TuringTool"
+            BlueprintName = "TuringTool"
+            ReferencedContainer = "container:TuringSim.xcodeproj">
+         </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>
    <AnalyzeAction
