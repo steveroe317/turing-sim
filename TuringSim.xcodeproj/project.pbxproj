@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		2B1CFC1730BB9B36008D2F8C /* run-turing-tool in Resources */ = {isa = PBXBuildFile; fileRef = 2B1CFC1630BB9B26008D2F8C /* run-turing-tool */; };
 		2BE2D9E82FA6C45900C022BB /* SharedAssets in Frameworks */ = {isa = PBXBuildFile; productRef = 2BE2D9E72FA6C45900C022BB /* SharedAssets */; };
 		2BF1A0012FC0000000A1B2C3 /* ArgumentParser in Frameworks */ = {isa = PBXBuildFile; productRef = 2BF1A0022FC0000000A1B2C3 /* ArgumentParser */; };
 /* End PBXBuildFile section */
@@ -45,7 +44,7 @@
 		2B051E6B2FA421BF00C04717 /* code-review-2026-04-29.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "code-review-2026-04-29.md"; sourceTree = "<group>"; };
 		2B051E6D2FA421BF00C04717 /* architecture.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = architecture.md; sourceTree = "<group>"; };
 		2B0E1E102FA2EC4F00D86260 /* SWIFTUI.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = SWIFTUI.md; sourceTree = "<group>"; };
-		2B1CFC1630BB9B26008D2F8C /* run-turing-tool */ = {isa = PBXFileReference; lastKnownFileType = text; path = "run-turing-tool"; sourceTree = "<group>"; };
+		2B1CFC1630BB9B26008D2F8C /* run-turing-tool */ = {isa = PBXFileReference; lastKnownFileType = text; name = "run-turing-tool"; path = "scripts/run-turing-tool"; sourceTree = "<group>"; };
 		2B6AE42A2FA6B4AC00D94158 /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
 		2B8345AE2ED25A7000227F52 /* TuringSim.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TuringSim.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2B8345BB2ED25A7200227F52 /* TuringSimTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TuringSimTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -83,6 +82,7 @@
 				SimPreset.swift,
 				SimRefinement.swift,
 				SimSnapshot.swift,
+				SizeLimitedVectorizer.swift,
 				SVGDocument.swift,
 				SVGPathBuilder.swift,
 				ThresholdSweep.swift,
@@ -453,7 +453,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				2B1CFC1730BB9B36008D2F8C /* run-turing-tool in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

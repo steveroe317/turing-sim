@@ -37,6 +37,11 @@ struct ExportCommand: AsyncParsableCommand {
             example, --threshold 0.15 --threshold-step 0.05 \
             --threshold-limit 0.35 writes maze-06000_150.svg through \
             maze-06000_350.svg.
+
+            --max-bytes keeps every file within a size budget, such as the \
+            5 KB Icon Composer recommends, by raising the decimation tolerance \
+            until it fits. Combine it with --decimals 0, which is invisible at \
+            icon sizes, and a --crop-side, which keeps the most detail.
             """
     )
 
@@ -114,6 +119,9 @@ struct ExportCommand: AsyncParsableCommand {
     @Option(help: "Decimal places in path data.")
     var decimals: Int = 2
 
+    @Option(help: "Largest size for each written file, in bytes. Raises --tolerance as needed to fit.")
+    var maxBytes: Int?
+
     @Flag(help: "Also write separate -background and -foreground files for Icon Composer.")
     var layers: Bool = false
 
@@ -163,6 +171,9 @@ struct ExportCommand: AsyncParsableCommand {
         }
         guard minimumPoints >= 3 else {
             throw ValidationError("--minimum-points must be at least 3.")
+        }
+        if let maxBytes, maxBytes < 200 {
+            throw ValidationError("--max-bytes must be at least 200; the SVG wrapper alone is over 100 bytes.")
         }
         if let cropSide, cropSide <= 0 {
             throw ValidationError("--crop-side must be positive.")
@@ -315,7 +326,7 @@ struct ExportCommand: AsyncParsableCommand {
 
             for level in levels {
                 vectorizer.threshold = level
-                let result = vectorizer.vectorize(field: field)
+                let result = vectorize(field, with: vectorizer)
                 let suffix = sweep == nil ? "" : ThresholdSweep.suffix(for: result.threshold)
                 let source = level == nil ? "(Otsu)" : "(supplied)"
 
@@ -335,6 +346,47 @@ struct ExportCommand: AsyncParsableCommand {
         Log.note("finished in \(elapsed.formatted(.units(allowed: [.minutes, .seconds])))")
     }
 
+    /// Vectorises at the configured tolerance, or, under --max-bytes, at the
+    /// smallest tolerance whose file fits.
+    private func vectorize(
+        _ field: ScalarField,
+        with vectorizer: PatternVectorizer
+    ) -> PatternVectorizer.Result {
+        guard let maxBytes else { return vectorizer.vectorize(field: field) }
+
+        let limited = SizeLimitedVectorizer(vectorizer: vectorizer, maximumBytes: maxBytes)
+        let traced = vectorizer.trace(field: field)
+        // The main file is the largest written: the layer files carry the same
+        // path with at most the same wrapper.
+        let fit = limited.fit(traced) { document(pathData: $0).render().utf8.count }
+        let result = fit.result
+
+        let tolerance = "tolerance \(number(result.tolerance, places: 2)) cells "
+            + "(\(number(result.toleranceInPoints, places: 1)) pt)"
+        if !fit.fits {
+            Log.note(
+                "  warning: \(fit.byteCount) bytes at \(tolerance) is still over --max-bytes \(maxBytes); "
+                    + "try a --crop-side, a larger --minimum-points or --decimals 0"
+            )
+        } else if fit.isAdjusted {
+            Log.note("  fitted to \(maxBytes) bytes: \(tolerance)")
+        }
+        return result
+    }
+
+    private func document(pathData: String) -> SVGDocument {
+        SVGDocument(
+            size: canvas,
+            pathData: pathData,
+            fill: fill,
+            backgroundFill: backgroundFill
+        )
+    }
+
+    private var backgroundFill: String? {
+        background.lowercased() == "none" ? nil : background
+    }
+
     private func resolvedRegion(fieldSize: Int) -> FieldRegion? {
         if let crop { return crop.clamped(toWidth: fieldSize, height: fieldSize) }
         if let cropSide {
@@ -344,15 +396,8 @@ struct ExportCommand: AsyncParsableCommand {
     }
 
     private func writeOutput(pathData: String, to url: URL) throws {
-        let backgroundFill = background.lowercased() == "none" ? nil : background
-
-        let document = SVGDocument(
-            size: canvas,
-            pathData: pathData,
-            fill: fill,
-            backgroundFill: backgroundFill
-        )
-        let markup = document.render()
+        let backgroundFill = backgroundFill
+        let markup = document(pathData: pathData).render()
         try markup.write(to: url, atomically: true, encoding: .utf8)
         Log.note("  wrote \(url.path(percentEncoded: false)) (\(byteSize(markup)))")
 
@@ -400,6 +445,7 @@ struct ExportCommand: AsyncParsableCommand {
 
     private func byteSize(_ text: String) -> String {
         let bytes = text.utf8.count
-        return bytes.formatted(.byteCount(style: .file))
+        // Exact bytes too, so a file can be checked against --max-bytes.
+        return "\(bytes.formatted(.byteCount(style: .file))), \(bytes) bytes"
     }
 }

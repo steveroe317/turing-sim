@@ -3,6 +3,7 @@
 //  TuringSimTests
 //
 
+import Foundation
 import Testing
 @testable import TuringSim
 
@@ -15,12 +16,14 @@ struct SVGPathBuilderTests {
         FieldPoint(x: 1234.5, y: 10),
     ])
 
-    @Test func polylineUsesPointDecimalsWithoutGrouping() {
+    @Test func polylineIsRelativeAndCompact() {
         let builder = SVGPathBuilder(decimalPlaces: 2, smoothing: .polyline)
 
         let data = builder.pathData(for: [square])
 
-        #expect(data == "M0.5 0.25L10.13 0L10 10L1234.5 10Z")
+        // Leading zeros dropped, ".25" runs on after ".5", "-" needs no
+        // separator, and the repeated "l" is implied.
+        #expect(data == "M.5.25l9.63-.25-.13 10 1224.5 0Z")
     }
 
     @Test func negativeZeroIsWrittenAsZero() {
@@ -32,22 +35,104 @@ struct SVGPathBuilderTests {
         #expect(!builder.pathData(for: [contour]).contains("-0"))
     }
 
-    @Test func catmullRomEmitsOneCubicPerClosedSegment() {
-        let builder = SVGPathBuilder(smoothing: .catmullRom)
-
-        let data = builder.pathData(for: [square])
-
-        #expect(data.hasPrefix("M"))
-        #expect(data.hasSuffix("Z"))
-        #expect(data.filter { $0 == "C" }.count == square.points.count)
-    }
-
     @Test func scaleIsApplied() {
         let builder = SVGPathBuilder(smoothing: .polyline)
         let contour = IsoContour(points: [
             FieldPoint(x: 1, y: 0), FieldPoint(x: 2, y: 0), FieldPoint(x: 2, y: 2),
         ])
 
-        #expect(builder.pathData(for: [contour], scale: 10) == "M10 0L20 0L20 20Z")
+        #expect(builder.pathData(for: [contour], scale: 10) == "M10 0l10 0 0 20Z")
+    }
+
+    @Test func polylineEndpointsMatchRoundedAbsolutePoints() {
+        let contour = Self.wobblyRing(count: 40)
+        let builder = SVGPathBuilder(decimalPlaces: 2, smoothing: .polyline)
+
+        let parsed = PathDataParser.segments(builder.pathData(for: [contour]))
+
+        let expected = contour.points.dropFirst().map { Self.rounded($0, places: 2) }
+        #expect(parsed.count == expected.count)
+        for (segment, point) in zip(parsed, expected) {
+            #expect(Self.distance(segment.end, point) < 1e-6)
+        }
+    }
+
+    @Test(arguments: [0, 1, 2])
+    func catmullRomMatchesTheAbsoluteCurveWithinRounding(places: Int) {
+        let contour = Self.wobblyRing(count: 40)
+        let builder = SVGPathBuilder(decimalPlaces: places, smoothing: .catmullRom)
+        let data = builder.pathData(for: [contour])
+        let unit = 1 / Self.power(places)
+
+        let parsed = PathDataParser.segments(data)
+        #expect(parsed.count == contour.points.count)
+        #expect(data.filter { $0 == "c" }.count == 1)
+        #expect(data.filter { $0 == "s" }.count == 1)
+
+        let points = contour.points
+        let count = points.count
+        for (index, segment) in parsed.enumerated() {
+            let p0 = points[(index - 1 + count) % count]
+            let p1 = points[index]
+            let p2 = points[(index + 1) % count]
+            let p3 = points[(index + 2) % count]
+            let control1 = p1 + (p2 - p0) / 6.0
+            let control2 = p2 - (p3 - p1) / 6.0
+
+            #expect(Self.distance(segment.end, Self.rounded(p2, places: places)) < 1e-6)
+            #expect(Self.distance(segment.control2, Self.rounded(control2, places: places)) < 1e-6)
+            // Reflected from rounded values, so it may sit a unit or so off.
+            #expect(Self.distance(segment.control1, control1) <= 1.5 * unit + 1e-6)
+        }
+    }
+
+    @Test func openCatmullRomClampsItsEndsAndMatchesTheAbsoluteCurve() {
+        let points = Self.wobblyRing(count: 40).points.prefix(25).map(\.self)
+        let contour = IsoContour(points: points, isClosed: false)
+        let data = SVGPathBuilder(decimalPlaces: 2).pathData(for: [contour])
+
+        let parsed = PathDataParser.segments(data)
+        #expect(!data.contains("Z"))
+        #expect(parsed.count == points.count - 1)
+
+        let last = points.count - 1
+        for (index, segment) in parsed.enumerated() {
+            let p0 = points[max(index - 1, 0)]
+            let p1 = points[index]
+            let p2 = points[index + 1]
+            let p3 = points[min(index + 2, last)]
+
+            #expect(Self.distance(segment.end, Self.rounded(p2, places: 2)) < 1e-6)
+            #expect(Self.distance(segment.control2, p2 - (p3 - p1) / 6.0) <= 0.005 + 1e-6)
+            #expect(Self.distance(segment.control1, p1 + (p2 - p0) / 6.0) <= 0.015 + 1e-6)
+        }
+    }
+
+    // MARK: Support
+
+    private static func wobblyRing(count: Int) -> IsoContour {
+        let points = (0..<count).map { index in
+            let angle = Double(index) / Double(count) * 2 * .pi
+            let radius = 300 + 37.37 * sin(5 * angle)
+            return FieldPoint(x: 512 + radius * cos(angle), y: 512 + radius * sin(angle))
+        }
+        return IsoContour(points: points, isClosed: true)
+    }
+
+    private static func power(_ places: Int) -> Double {
+        (0..<places).reduce(1.0) { value, _ in value * 10 }
+    }
+
+    private static func rounded(_ point: FieldPoint, places: Int) -> FieldPoint {
+        let factor = power(places)
+        return FieldPoint(
+            x: (point.x * factor).rounded() / factor,
+            y: (point.y * factor).rounded() / factor
+        )
+    }
+
+    private static func distance(_ a: FieldPoint, _ b: FieldPoint) -> Double {
+        let offset = a - b
+        return max(abs(offset.x), abs(offset.y))
     }
 }

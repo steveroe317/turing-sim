@@ -20,6 +20,8 @@ nonisolated struct PatternVectorizer: Sendable {
         var pointCount: Int
         /// Side of the field that was traced, in cells.
         var tracedCellsPerEdge: Int
+        /// Decimation tolerance used, in grid cells.
+        var tolerance: Double
 
         /// Deviation the decimation was allowed, expressed in canvas points.
         var toleranceInPoints: Double
@@ -42,24 +44,51 @@ nonisolated struct PatternVectorizer: Sendable {
         vectorize(field: ScalarField.levels(of: snapshot))
     }
 
+    /// The tolerance-independent half of the pipeline: crop, choose the
+    /// level and trace the isolines. Simplifying and writing can then be
+    /// repeated on the result, which is what a size-limited export does.
+    struct Traced: Sendable {
+        var contours: [IsoContour]
+        var threshold: Double
+        var cellsPerEdge: Int
+        /// Canvas points per cell.
+        var scale: Double
+    }
+
     func vectorize(field input: ScalarField) -> Result {
+        render(trace(field: input))
+    }
+
+    func trace(field input: ScalarField) -> Traced {
         let field = region.map { input.cropped(to: $0) } ?? input
         let level = threshold ?? OtsuThreshold.value(for: field)
 
-        let traced = IsoContourExtractor.contours(
+        let contours = IsoContourExtractor.contours(
             in: field,
             threshold: level,
             minimumPointCount: minimumPointCount
         )
 
-        let simplified = tolerance > 0
-            ? ContourSimplifier.simplified(traced, tolerance: tolerance)
-            : traced
-
         // Map cell coordinates onto the canvas. The field spans
         // (cellsPerEdge - 1) cell widths between its first and last samples.
-        let spans = Double(max(1, max(field.width, field.height) - 1))
-        let scale = canvasSize / spans
+        let cellsPerEdge = max(field.width, field.height)
+        let spans = Double(max(1, cellsPerEdge - 1))
+
+        return Traced(
+            contours: contours,
+            threshold: level,
+            cellsPerEdge: cellsPerEdge,
+            scale: canvasSize / spans
+        )
+    }
+
+    /// Decimates and writes a traced field. `tolerance` overrides the
+    /// configured one, in grid cells.
+    func render(_ traced: Traced, tolerance: Double? = nil) -> Result {
+        let tolerance = tolerance ?? self.tolerance
+        let simplified = tolerance > 0
+            ? ContourSimplifier.simplified(traced.contours, tolerance: tolerance)
+            : traced.contours
 
         let builder = SVGPathBuilder(
             decimalPlaces: decimalPlaces,
@@ -67,12 +96,13 @@ nonisolated struct PatternVectorizer: Sendable {
         )
 
         return Result(
-            pathData: builder.pathData(for: simplified, scale: scale),
-            threshold: level,
+            pathData: builder.pathData(for: simplified, scale: traced.scale),
+            threshold: traced.threshold,
             contourCount: simplified.count,
             pointCount: simplified.reduce(0) { $0 + $1.points.count },
-            tracedCellsPerEdge: max(field.width, field.height),
-            toleranceInPoints: tolerance * scale
+            tracedCellsPerEdge: traced.cellsPerEdge,
+            tolerance: tolerance,
+            toleranceInPoints: tolerance * traced.scale
         )
     }
 }

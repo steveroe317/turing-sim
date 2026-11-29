@@ -36,7 +36,9 @@ turingtool export --generations 12000 --export-step 1000 --export-dir frames
 | `--threshold` | Otsu | Isoline level; the first level of a sweep |
 | `--threshold-step` | none | Starts a sweep; at least 0.001 |
 | `--threshold-limit` | none | Last sweep level, inclusive if a step lands on it; below 1 |
-| `--tolerance` | 0.2 | Decimation, in grid cells |
+| `--tolerance` | 0.2 | Decimation, in grid cells; the starting point under `--max-bytes` |
+| `--max-bytes` | none | Largest size per file; raises the tolerance until each file fits. At least 200 |
+| `--decimals` | 2 | Decimal places in path data. Use 0 for icons |
 | `--crop-side` | none | Centred square window, in cells |
 | `--canvas` | 1024 | Output size in points |
 | `--export-dir` | `.` | Must already exist |
@@ -76,8 +78,40 @@ fails for the next, so the default runs Otsu's method per snapshot.
 
 Marching squares emits a vertex per crossed grid edge. On a 402-cell Cerebellum
 field that is 13,110 points and about 516 KB. At `--tolerance 0.2` it is 1,894
-points and 76 KB, with no point moved more than half a point on a 1024 canvas.
-The two are visually identical.
+points, with no point moved more than half a point on a 1024 canvas. The two
+are visually identical.
+
+The path data is also written compactly. Segments are relative (`l`, `c`,
+`s`) between coordinates already rounded to `--decimals`, so positions never
+drift. Catmull-Rom curves are C1, so every segment after the first uses the
+`s` shorthand, whose implied first control point is the exact reflection.
+Leading zeros and redundant separators are dropped. This makes a file 2.5–4×
+smaller than absolute `C` commands with identical geometry: the refine-1
+baseline went from 29.9 KB to 15.5 KB.
+
+### Icon Composer size budget
+
+Icon Composer suggests keeping each layer under about 5 KB. `--max-bytes 5000`
+holds every written file to that by bisecting the tolerance between
+`--tolerance` and 16 cells, measuring the complete document each time. The
+search runs per file, so each frame and sweep level gets its own tolerance,
+and the log shows it (`fitted to 5000 bytes: tolerance 2.26 cells (11.6 pt)`).
+If even 16 cells is too big, the tool writes the smallest result and prints a
+warning instead of failing.
+
+Measured on Cerebellum at generation 5200, threshold 0.25, full 1024 canvas:
+
+| Run | Tolerance to fit 5 KB | Result |
+|-----|-----------------------|--------|
+| `--refine 1 --decimals 0` | 2.3 cells (12 pt) | Nearly indistinguishable from the 58 KB original |
+| `--refine 2 --decimals 0` | 3.9 cells (10 pt) | Equally close |
+| `--refine 1 --decimals 1` | 4.8 cells (25 pt) | Walls visibly straightened and kinked |
+| `--refine 1 --decimals 0 --crop-side 100` | 0.2 (no change needed) | 4.1 KB at full detail |
+
+Decimal places cost far more than they buy. A 1/1024 rounding error is
+invisible at any icon size, while every byte spent on it forces a coarser
+tolerance. Use `--decimals 0` with `--max-bytes`. A crop helps most of all,
+because an icon shows only a few stripes anyway.
 
 ### Exporting a series
 
@@ -154,7 +188,8 @@ same field stays readable at 40 and carries a fraction of the nodes. Use
 
 ```
 turingtool export --preset Cerebellum --refine 2 \
-    --crop-side 160 --canvas 1024 --layers --name icon
+    --crop-side 160 --canvas 1024 --layers --name icon \
+    --max-bytes 5000 --decimals 0
 ```
 
 This writes `icon-06000.svg`, `icon-06000-background.svg` and
@@ -177,9 +212,10 @@ without moving code:
 | `IsoContour` | One traced ring |
 | `IsoContourExtractor` | Marching squares, edge-keyed joining |
 | `ContourSimplifier` | Ramer-Douglas-Peucker |
-| `SVGPathBuilder` | Catmull-Rom → cubic Bézier, path data |
+| `SVGPathBuilder` | Catmull-Rom → cubic Bézier, compact relative path data |
 | `SVGDocument` | SVG wrapper and layer splitting |
-| `PatternVectorizer` | The whole pipeline as one value type |
+| `PatternVectorizer` | The whole pipeline as one value type; `trace` then `render` |
+| `SizeLimitedVectorizer` | Bisects the tolerance to fit `--max-bytes` |
 | `SimRefinement` | Grid/timestep scaling |
 | `SimPreset` | Canonical `(f, k)` table |
 | `SeededGenerator` | SplitMix64, for reproducible runs |
@@ -212,5 +248,8 @@ traversed every generation.
 - `SimSelectView` builds its menu from `TuringMapLabels.labels.keys`, so the
   order changes from launch to launch. Iterating `SimPreset.all` would make it
   stable.
+- Where a contour turns onto a crop or canvas edge, Catmull-Rom bends at the
+  sharp corner and leaves a small notch or overshoot. It is most visible with
+  `--crop-side`. Emitting border runs as straight `l` segments would fix it.
 - `architecture.md` documents a `SimEngine.snapshots()` AsyncStream that is not
   in the source.
