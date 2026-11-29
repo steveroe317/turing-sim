@@ -39,6 +39,30 @@ struct ContourSimplifierTests {
         }
     }
 
+    @Test func borderRunEndsSurviveDecimation() {
+        // A ring cut off by the top edge: a run along y = 0 ending at (6, 0),
+        // then a crossing a hair inside the edge that decimation would
+        // otherwise merge with the run.
+        let points = [
+            FieldPoint(x: 0, y: 0), FieldPoint(x: 2, y: 0), FieldPoint(x: 4, y: 0),
+            FieldPoint(x: 6, y: 0), FieldPoint(x: 9, y: 0.05), FieldPoint(x: 12, y: 3),
+            FieldPoint(x: 12, y: 8), FieldPoint(x: 6, y: 10), FieldPoint(x: 0, y: 10),
+            FieldPoint(x: 0, y: 5),
+        ]
+        let ring = IsoContour(points: points)
+        let extent = FieldPoint(x: 20, y: 20)
+
+        let plain = ContourSimplifier.simplified(ring, tolerance: 0.2)
+        let pinned = ContourSimplifier.simplified(ring, tolerance: 0.2, extent: extent)
+
+        #expect(!plain.points.contains(FieldPoint(x: 6, y: 0)))
+        #expect(pinned.points.contains(FieldPoint(x: 6, y: 0)))
+        #expect(pinned.points.contains(FieldPoint(x: 0, y: 0)))
+        #expect(pinned.points.contains(FieldPoint(x: 0, y: 10)))
+        // Collinear points inside a run still go.
+        #expect(!pinned.points.contains(FieldPoint(x: 2, y: 0)))
+    }
+
     @Test func zeroToleranceChangesNothing() {
         let points = [
             FieldPoint(x: 0, y: 0), FieldPoint(x: 1, y: 0.01),

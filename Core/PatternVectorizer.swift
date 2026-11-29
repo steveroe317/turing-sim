@@ -51,6 +51,9 @@ nonisolated struct PatternVectorizer: Sendable {
         var contours: [IsoContour]
         var threshold: Double
         var cellsPerEdge: Int
+        /// Far corner of the traced field, `(width - 1, height - 1)`, so the
+        /// path builder can recognise contour runs along its border.
+        var extent: FieldPoint
         /// Canvas points per cell.
         var scale: Double
     }
@@ -78,6 +81,7 @@ nonisolated struct PatternVectorizer: Sendable {
             contours: contours,
             threshold: level,
             cellsPerEdge: cellsPerEdge,
+            extent: FieldPoint(x: Double(field.width - 1), y: Double(field.height - 1)),
             scale: canvasSize / spans
         )
     }
@@ -87,7 +91,11 @@ nonisolated struct PatternVectorizer: Sendable {
     func render(_ traced: Traced, tolerance: Double? = nil) -> Result {
         let tolerance = tolerance ?? self.tolerance
         let simplified = tolerance > 0
-            ? ContourSimplifier.simplified(traced.contours, tolerance: tolerance)
+            ? ContourSimplifier.simplified(
+                traced.contours,
+                tolerance: tolerance,
+                extent: traced.extent
+            )
             : traced.contours
 
         let builder = SVGPathBuilder(
@@ -96,7 +104,7 @@ nonisolated struct PatternVectorizer: Sendable {
         )
 
         return Result(
-            pathData: builder.pathData(for: simplified, scale: traced.scale),
+            pathData: builder.pathData(for: simplified, scale: traced.scale, extent: traced.extent),
             threshold: traced.threshold,
             contourCount: simplified.count,
             pointCount: simplified.reduce(0) { $0 + $1.points.count },

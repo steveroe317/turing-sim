@@ -12,6 +12,7 @@ import Testing
 enum PathDataParser {
 
     struct Segment {
+        var start: FieldPoint
         var control1: FieldPoint
         var control2: FieldPoint
         var end: FieldPoint
@@ -59,7 +60,7 @@ enum PathDataParser {
                 previousControl2 = nil
             case "l":
                 let end = relativePoint()
-                segments.append(Segment(control1: end, control2: end, end: end))
+                segments.append(Segment(start: current, control1: end, control2: end, end: end))
                 current = end
                 previousControl2 = nil
             case "c", "s":
@@ -68,7 +69,7 @@ enum PathDataParser {
                     : current + (current - (previousControl2 ?? current))
                 let control2 = relativePoint()
                 let end = relativePoint()
-                segments.append(Segment(control1: control1, control2: control2, end: end))
+                segments.append(Segment(start: current, control1: control1, control2: control2, end: end))
                 previousControl2 = control2
                 current = end
             default:

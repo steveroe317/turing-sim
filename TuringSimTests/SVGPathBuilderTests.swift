@@ -108,6 +108,36 @@ struct SVGPathBuilderTests {
         }
     }
 
+    @Test func borderRunsAreStraightAndCurvesStayInside() {
+        // A disc cut off by the left edge: its contour runs down the border.
+        let field = FieldTestSupport.discs(size: 21, centers: [(x: 0, y: 10)], radius: 6)
+        var vectorizer = PatternVectorizer()
+        vectorizer.threshold = 0.5
+        vectorizer.canvasSize = 20
+        let traced = vectorizer.trace(field: field)
+
+        let bordered = PathDataParser.segments(vectorizer.render(traced).pathData)
+        let unbordered = PathDataParser.segments(
+            SVGPathBuilder(decimalPlaces: 2).pathData(
+                for: ContourSimplifier.simplified(traced.contours, tolerance: 0.2),
+                scale: traced.scale
+            )
+        )
+
+        // Without the extent, the corners where the disc meets the edge
+        // bend outside the field: the notch this guards against.
+        #expect(unbordered.contains { min($0.control1.x, $0.control2.x) < -1e-6 })
+
+        let alongBorder = bordered.filter { $0.start.x == 0 && $0.end.x == 0 }
+        #expect(!alongBorder.isEmpty)
+        for segment in alongBorder {
+            #expect(segment.control1 == segment.end && segment.control2 == segment.end)
+        }
+        for segment in bordered {
+            #expect(min(segment.control1.x, segment.control2.x) >= -1e-6)
+        }
+    }
+
     // MARK: Support
 
     private static func wobblyRing(count: Int) -> IsoContour {

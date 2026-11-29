@@ -41,7 +41,16 @@ nonisolated struct SVGPathBuilder {
         self.smoothing = smoothing
     }
 
-    func pathData(for contours: [IsoContour], scale: Double = 1.0) -> String {
+    /// - Parameters:
+    ///   - scale: Canvas points per field unit.
+    ///   - extent: The traced field's far corner, `(width - 1, height - 1)`
+    ///     in field units. When given, runs along the field's border are
+    ///     written as straight lines; see ``FieldPoint/borderEdges(extent:)``.
+    func pathData(
+        for contours: [IsoContour],
+        scale: Double = 1.0,
+        extent: FieldPoint? = nil
+    ) -> String {
         var writer = Writer(decimalPlaces: decimalPlaces)
         writer.output.reserveCapacity(contours.reduce(0) { $0 + $1.points.count } * 12)
 
@@ -66,7 +75,16 @@ nonisolated struct SVGPathBuilder {
                 }
 
             case .catmullRom:
-                appendCatmullRom(points, isClosed: contour.isClosed, from: start, into: &writer)
+                let edges = extent.map { extent in
+                    contour.points.map { $0.borderEdges(extent: extent) }
+                } ?? []
+                appendCatmullRom(
+                    points,
+                    borderEdges: edges,
+                    isClosed: contour.isClosed,
+                    from: start,
+                    into: &writer
+                )
             }
 
             if contour.isClosed {
@@ -79,48 +97,81 @@ nonisolated struct SVGPathBuilder {
 
     /// Control points are `p1 + (p2 - p0) / 6` and `p2 - (p3 - p1) / 6`, the
     /// standard uniform Catmull-Rom to Bézier conversion.
+    ///
+    /// A segment whose ends lie on the same side of the field is the border
+    /// itself and is written as a straight `l`. Where a curve meets such a
+    /// run, the neighbour across the corner is replaced by the corner point,
+    /// as at the end of an open contour. The curve then leaves along its own
+    /// chord instead of bending to anticipate the border, which would notch
+    /// the shape or overshoot the edge.
     private func appendCatmullRom(
         _ points: [FieldPoint],
+        borderEdges edges: [UInt8],
         isClosed: Bool,
         from start: Writer.Point,
         into writer: inout Writer
     ) {
         let count = points.count
         let segmentCount = isClosed ? count : count - 1
+
+        /// Whether segment `index`, from point `index` to the next, follows
+        /// the border. Segments past the ends of an open contour count as
+        /// absent, which clamps the same way.
+        func isStraight(_ index: Int) -> Bool {
+            guard !edges.isEmpty else { return false }
+            return edges[index] & edges[(index + 1) % count] != 0
+        }
+
+        func hasCurveBefore(_ index: Int) -> Bool {
+            if isClosed { return !isStraight((index - 1 + count) % count) }
+            return index > 0 && !isStraight(index - 1)
+        }
+
+        func hasCurveAfter(_ index: Int) -> Bool {
+            if isClosed { return !isStraight((index + 1) % count) }
+            return index + 1 < segmentCount && !isStraight(index + 1)
+        }
+
         var current = start
+        var previousWasCurve = false
 
         for index in 0..<segmentCount {
-            let p0: FieldPoint
-            let p3: FieldPoint
             let p1 = points[index]
-            let p2 = points[isClosed ? (index + 1) % count : index + 1]
+            let p2 = points[(index + 1) % count]
 
-            if isClosed {
-                p0 = points[(index - 1 + count) % count]
-                p3 = points[(index + 2) % count]
-            } else {
-                p0 = points[max(index - 1, 0)]
-                p3 = points[min(index + 2, count - 1)]
+            if isStraight(index) {
+                let end = writer.quantized(p2)
+                writer.command("l")
+                writer.number(end.x - current.x)
+                writer.number(end.y - current.y)
+                current = end
+                previousWasCurve = false
+                continue
             }
+
+            let p0 = hasCurveBefore(index) ? points[(index - 1 + count) % count] : p1
+            let p3 = hasCurveAfter(index) ? points[(index + 2) % count] : p2
 
             let control2 = writer.quantized(p2 - (p3 - p1) / 6.0)
             let end = writer.quantized(p2)
 
-            // Only the first segment needs its first control point spelt out;
-            // every later one is the reflection `s` implies.
-            if index == 0 {
+            // After another curve, the first control point is the reflection
+            // `s` implies, because both segments share their neighbours. After
+            // a straight run or at the start it has to be spelt out.
+            if previousWasCurve {
+                writer.command("s")
+            } else {
                 let control1 = writer.quantized(p1 + (p2 - p0) / 6.0)
                 writer.command("c")
                 writer.number(control1.x - current.x)
                 writer.number(control1.y - current.y)
-            } else {
-                writer.command("s")
             }
             writer.number(control2.x - current.x)
             writer.number(control2.y - current.y)
             writer.number(end.x - current.x)
             writer.number(end.y - current.y)
             current = end
+            previousWasCurve = true
         }
     }
 }

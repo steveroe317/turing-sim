@@ -85,7 +85,15 @@ The path data is also written compactly. Segments are relative (`l`, `c`,
 `s`) between coordinates already rounded to `--decimals`, so positions never
 drift. Catmull-Rom curves are C1, so every segment after the first uses the
 `s` shorthand, whose implied first control point is the exact reflection.
-Leading zeros and redundant separators are dropped. This makes a file 2.5–4×
+Leading zeros and redundant separators are dropped.
+
+Where a shape is cut off by a crop or the canvas edge, its contour runs along
+the field's border. Those runs are written as straight `l` segments, and the
+curves on either side meet them with one-sided tangents, as at the ends of an
+open spline. Without this, Catmull-Rom bends at the corner and leaves a notch
+or a sliver along the edge. Decimation always keeps the points where a contour
+joins or leaves the border, so a run's end can't merge with a crossing just
+inside the edge. This makes a file 2.5–4×
 smaller than absolute `C` commands with identical geometry: the refine-1
 baseline went from 29.9 KB to 15.5 KB.
 
@@ -248,8 +256,5 @@ traversed every generation.
 - `SimSelectView` builds its menu from `TuringMapLabels.labels.keys`, so the
   order changes from launch to launch. Iterating `SimPreset.all` would make it
   stable.
-- Where a contour turns onto a crop or canvas edge, Catmull-Rom bends at the
-  sharp corner and leaves a small notch or overshoot. It is most visible with
-  `--crop-side`. Emitting border runs as straight `l` segments would fix it.
 - `architecture.md` documents a `SimEngine.snapshots()` AsyncStream that is not
   in the source.
