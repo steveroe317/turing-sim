@@ -70,5 +70,4 @@ fastlane/test_output
 # Experiment outputs
 
 tmp/
-*.svg
 
