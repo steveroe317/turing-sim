@@ -1,0 +1,16 @@
+# TuringTool options to generate SVG files for a threshold sweep.
+
+export
+
+--preset Cerebellum
+--seeding center
+-g 4200
+
+--refine 2
+
+--threshold 0.05
+--threshold-step 0.05
+--threshold-limit 0.95
+
+--export-dir tmp
+--name cerebellum 

@@ -1,0 +1,16 @@
+# TuringTool options to generate SVG files for a TuringSim icon.
+
+export
+--preset Cerebellum
+--seeding center
+-g 4200
+
+--threshold 0.300
+--refine 2
+--decimals 0
+
+--layers
+--max-bytes 5000
+
+--export-dir tmp
+-n appicon

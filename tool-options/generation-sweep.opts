@@ -1,0 +1,15 @@
+# TuringTool options to generate SVG files for a generation count sweep.
+
+export
+
+--preset Cerebellum
+--seeding center
+-g 6000
+
+--refine 2
+
+--export-step 200
+
+
+--export-dir tmp
+--name cerebellum

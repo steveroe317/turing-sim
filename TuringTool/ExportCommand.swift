@@ -42,8 +42,23 @@ struct ExportCommand: AsyncParsableCommand {
             5 KB Icon Composer recommends, by raising the decimation tolerance \
             until it fits. Combine it with --decimals 0, which is invisible at \
             icon sizes, and a --crop-side, which keeps the most detail.
+
+            --options-file <path> reads options from a file, spliced in where \
+            it appears, so options after it override the file. A file holds \
+            any number of options per line and may have blank lines. A # at \
+            the start of a line or after a space starts a comment, so quote \
+            colours: --fill "#1B2A4A". Quotes also allow spaces in values. A \
+            file may include other files, relative to itself, and may start \
+            with the subcommand name.
             """
     )
+
+    // MARK: Options files
+
+    /// Declared for --help only: `TuringTool.main()` expands every
+    /// occurrence before parsing, so this never receives a value.
+    @Option(help: ArgumentHelp("Read more options from a file; repeatable.", valueName: "path"))
+    var optionsFile: [String] = []
 
     // MARK: Pattern
 

@@ -46,11 +46,47 @@ turingtool export --generations 12000 --export-step 1000 --export-dir frames
 | `--export-step` | `--generations` | Base generations between exports |
 | `--export-start` | `--export-step` | First base generation exported; 0 exports the seed state |
 | `--layers` | off | Also write `-background` / `-foreground` files. With `--background none` only the foreground is written |
+| `--options-file` | none | Read options from a file, spliced in where it appears; repeatable |
 
 Build the tool in Release (`xcodebuild -scheme TuringTool -configuration
 Release`, or Product → Build For → Profiling) before a refined run. `--refine 2`
 is about 3.9 × 10⁹ cell updates, which takes minutes at `-Onone`. The tool logs
 the cell-update count before it starts.
+
+### Options files
+
+`--options-file <path>` (or `--options-file=<path>`) is replaced by the options
+in the file before parsing, so a long run can be kept and reused:
+
+```
+# Icon Composer layer for the Cerebellum icon
+export
+--preset Cerebellum --refine 2     # quartic cost
+--crop-side 160 --layers
+
+--max-bytes 5000 --decimals 0
+--fill "#1B2A4A" --background "#F3EFE4"
+--options-file common/series.opts  # relative to this file
+```
+
+- Any number of options per line; blank lines are ignored.
+- `#` starts a comment at the start of a line or after whitespace. Inside a
+  token (`a#b`) or quotes it is literal, so **quote colours**: `"#1B2A4A"`.
+  Unquoted, `--fill #1B2A4A` reads as `--fill` followed by a comment.
+- Quoting is shell-like: single quotes are literal, double quotes accept `\"`
+  and `\\`, and a backslash outside quotes escapes the next character. Quotes
+  cannot span lines.
+- **Precedence is by position.** The last occurrence of an option wins, so
+  `--options-file icon.opts --name icon-b` overrides the file's `--name`.
+  Options before the file are overridden by it.
+- Files may include files, resolved relative to the including file. A cycle
+  is an error that names the chain. `--options-file` may be given several
+  times, and the files are expanded in order.
+- A file's first token may be the subcommand (`export`, `list-presets`). It
+  must then come before any other options, and it may repeat the subcommand
+  already on the command line but not contradict it.
+- Other paths, such as `--export-dir`, are relative to the current directory,
+  as on the command line.
 
 ## Why these defaults
 
@@ -224,6 +260,7 @@ without moving code:
 | `SVGDocument` | SVG wrapper and layer splitting |
 | `PatternVectorizer` | The whole pipeline as one value type; `trace` then `render` |
 | `SizeLimitedVectorizer` | Bisects the tolerance to fit `--max-bytes` |
+| `OptionsFile` | Tokenizes and expands `--options-file` before parsing |
 | `SimRefinement` | Grid/timestep scaling |
 | `SimPreset` | Canonical `(f, k)` table |
 | `SeededGenerator` | SplitMix64, for reproducible runs |

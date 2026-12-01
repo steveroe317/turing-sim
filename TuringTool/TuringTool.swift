@@ -16,8 +16,31 @@ struct TuringTool: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "turingtool",
         abstract: "Headless tools for the TuringSim Gray-Scott engine.",
+        discussion: """
+            Options can also come from a file: --options-file <path> is \
+            replaced by the options the file holds. See `turingtool export \
+            --help` for the format.
+            """,
         version: "1.0.0",
         subcommands: [ExportCommand.self, ListPresetsCommand.self],
         defaultSubcommand: ExportCommand.self
     )
+
+    /// Expands every `--options-file` before ArgumentParser sees the
+    /// arguments, so file options go through the same parsing, validation
+    /// and help as typed ones.
+    static func main() async {
+        let arguments: [String]
+        do {
+            arguments = try OptionsFile.expand(
+                Array(CommandLine.arguments.dropFirst()),
+                baseDirectory: URL.currentDirectory(),
+                subcommands: Set(configuration.subcommands.map { $0._commandName }),
+                read: { try String(contentsOf: $0, encoding: .utf8) }
+            )
+        } catch {
+            exit(withError: ValidationError(String(describing: error)))
+        }
+        await main(arguments)
+    }
 }

@@ -73,6 +73,7 @@
 				FieldRegion.swift,
 				IsoContour.swift,
 				IsoContourExtractor.swift,
+				OptionsFile.swift,
 				OtsuThreshold.swift,
 				PatternVectorizer.swift,
 				ScalarField.swift,
