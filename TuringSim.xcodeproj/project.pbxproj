@@ -44,7 +44,6 @@
 		2B051E6B2FA421BF00C04717 /* code-review-2026-04-29.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "code-review-2026-04-29.md"; sourceTree = "<group>"; };
 		2B051E6D2FA421BF00C04717 /* architecture.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = architecture.md; sourceTree = "<group>"; };
 		2B0E1E102FA2EC4F00D86260 /* SWIFTUI.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = SWIFTUI.md; sourceTree = "<group>"; };
-		2B1CFC1630BB9B26008D2F8C /* run-turing-tool */ = {isa = PBXFileReference; lastKnownFileType = text; name = "run-turing-tool"; path = "scripts/run-turing-tool"; sourceTree = "<group>"; };
 		2B6AE42A2FA6B4AC00D94158 /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
 		2B8345AE2ED25A7000227F52 /* TuringSim.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TuringSim.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2B8345BB2ED25A7200227F52 /* TuringSimTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TuringSimTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -255,7 +254,6 @@
 				2BC0A984D9EC65FD4FFB12FF /* Configurations */,
 				2B051E6E2FA421BF00C04717 /* docs */,
 				2B0E1E102FA2EC4F00D86260 /* SWIFTUI.md */,
-				2B1CFC1630BB9B26008D2F8C /* run-turing-tool */,
 				2BB8A0532F0B0EE3006FDA5D /* .gitignore */,
 				2BA4DE3B2F476B0E000292ED /* Shaders */,
 				2BB8A0A32F0B1112006FDA5D /* Data */,
