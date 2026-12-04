@@ -10,7 +10,7 @@
             {
               "appearance" : "dark",
               "value" : {
-                "solid" : "display-p3:0.81743,0.50122,0.16321,1.00000"
+                "solid" : "display-p3:0.16375,0.10854,0.04952,1.00000"
               }
             },
             {
@@ -20,6 +20,7 @@
               }
             }
           ],
+          "glass" : false,
           "image-name" : "appicon-04200-foreground.svg",
           "name" : "appicon-04200-foreground",
           "position" : {
@@ -51,6 +52,7 @@
               }
             }
           ],
+          "glass" : true,
           "hidden" : false,
           "image-name" : "appicon-04200-background.svg",
           "name" : "appicon-04200-background"
