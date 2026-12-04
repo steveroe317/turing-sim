@@ -109,27 +109,29 @@ Build and run it with the scripts in `scripts/`:
 ```sh
 scripts/build-turing-tool
 scripts/run-turing-tool list-presets
+mkdir -p tmp
 scripts/run-turing-tool export --preset Cerebellum --refine 1 --export-dir tmp
-scripts/run-turing-tool --options-file tool-options/icon-a.opts
+scripts/run-turing-tool --options-file icon-dev/app-icon.opts
 ```
 
-[`tool-options/`](tool-options) holds example option files for icon variants
-and for generation and threshold sweeps.
+[`icon-dev/`](icon-dev) holds the app icon's options file, along with others for
+icon variants and for generation and threshold sweeps.
 [docs/svg-export.md](docs/svg-export.md) is the full guide to the options and
 the reasoning behind their defaults.
 
-## App icon: under construction
+## App icon
 
-The current icon is a PNG taken from a snapshot of a simulation run. A
-replacement is in progress. TuringTool generates SVG pattern layers, and these
-become the inputs to an icon built in Apple's **Icon Composer**, so the icon
-picks up the system's layered glass treatment. The `--layers`, `--crop-side`
-and `--max-bytes` options exist for this work.
+The app icon is a pattern from a simulation run. TuringTool generates the
+background and foreground SVG layers, which are the inputs to an icon built in
+Apple's **Icon Composer**, so the icon picks up the system's layered glass
+treatment. The `--layers`, `--crop-side` and `--max-bytes` options exist for
+this work. The icon is in `App/AppIcon.icon`; see
+[icon-dev/README.md](icon-dev/README.md) for how it is made.
 
 ## Project layout
 
 ```
-App/              App entry point, ContentView, asset catalog
+App/              App entry point, ContentView, asset catalog, app icon
 Core/             Simulation engine, model, and the SVG export pipeline
 Data/             Preset labels for the parameter map
 Views/            Controls, information display, preset picker, explorer
@@ -141,7 +143,7 @@ TuringSimUITests/ UI tests
 Configurations/   .xcconfig build settings
 Packages/         Local Swift packages
 scripts/          Build and run scripts for TuringTool
-tool-options/     Example TuringTool option files
+icon-dev/         App icon working files and TuringTool options files
 docs/             Architecture and SVG export documentation
 ```
 
