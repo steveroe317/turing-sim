@@ -17,10 +17,7 @@ final class SimModel {
     var generationRate = 0.0
     
     let generationsPerFrame: Int = 50
-    let frameSamples = 10
-    private var frameTimes: [Double]
-    private var frameGenerations: [Int]
-    private var frameIndex = 0
+    @ObservationIgnored private var rateMeter = GenerationRateMeter(capacity: 10)
 
     private var startRequested = false
     private var pauseRequested = false
@@ -38,38 +35,39 @@ final class SimModel {
     // MARK: - Simulation Engine
     
     init() {
-        frameTimes = Array(repeating: 0.0, count: frameSamples)
-        frameGenerations = Array(repeating: 0, count: frameSamples)
         simTask = Task {
             let engine = await SimEngine()
             await loadSimParameters(from: engine)
+            let clock = ContinuousClock()
             while true {
                 await processSimParameterChanges(for: engine)
                 let simCellsModified = await processRequestFlags(for: engine)
                 isSimRunning = await engine.isRunning()
-                if !isSimRunning && !simCellsModified {
-                    try await Task.sleep(for: .milliseconds(50))
-                    continue // Skip snapshot processing.
+                if !isSimRunning {
+                    // A paused engine does no work, so there is no rate to show.
+                    generationRate = 0.0
+                    if !simCellsModified {
+                        try await Task.sleep(for: .milliseconds(50))
+                        continue // Skip snapshot processing.
+                    }
                 }
 
-                let start = Date.now
-
+                let start = clock.now
                 let snapshot = await engine.evolve(for: generationsPerFrame)
+                let elapsed = start.duration(to: clock.now)
+
                 cellsPerEdge = snapshot.cellsPerEdge
                 A = snapshot.A
                 B = snapshot.B
+                generation = snapshot.generation
 
-                // Update average sim generatation rate.
-                if (generation == snapshot.generation) {
-                    generationRate = 0.0
-                } else {
-                    generation = snapshot.generation
-                    frameTimes[frameIndex] = Date.now.timeIntervalSince(start)
-                    frameGenerations[frameIndex] = generationsPerFrame
-                    generationRate =
-                    Double(frameGenerations.reduce(0, +))
-                    / frameTimes.reduce(0.0, +)
-                    frameIndex = (frameIndex + 1) % frameSamples
+                // evolve(for:) advances only a running engine. While paused it
+                // just returns the seeded or reset grid for display, so that
+                // frame mustn't be timed: crediting it with generationsPerFrame
+                // made the rate spike after a reset.
+                if isSimRunning {
+                    rateMeter.record(generations: generationsPerFrame, over: elapsed)
+                    generationRate = rateMeter.rate
                 }
             }
         }

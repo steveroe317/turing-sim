@@ -176,6 +176,8 @@ The initialiser takes the grid size, `f`, `k`, `dA`, `dB`, `r` and seed radius. 
 
 **`TuringMapPoint`** (`TuringMapPoint.swift`): a `Hashable` `(f, k)` pair with a Euclidean `distance(to:)`, used as the label dictionary key and for nearest-preset lookup.
 
+**`GenerationRateMeter`** (`GenerationRateMeter.swift`): the rolling throughput average behind `SimModel.generationRate`.
+
 **`SimRefinement`** and **`SeededGenerator`**: used by TuringTool; see below.
 
 The remaining Core files form the SVG export pipeline, described under [TuringTool and SVG Export](#turingtool-and-svg-export).
@@ -193,13 +195,13 @@ At init, `SimModel` creates a long-running `Task` that creates a `SimEngine`, re
 
 1. If the UI's `f` or `k` differs from the engine's, rounds them to three decimals and pushes them into the engine
 2. Handles request flags with the matching engine calls (`start`, `stop`, `seedRandomly`, `resetGraph`)
-3. If the engine is paused and no seed or reset just happened, sleeps 50 ms and loops
+3. If the engine is paused, sets `generationRate` to 0; unless a seed or reset just happened, sleeps 50 ms and loops
 4. Calls `await engine.evolve(for: 50)`, crossing the actor boundary into `@SimActor`
-5. Copies the returned `SimSnapshot` into `cellsPerEdge`, `A`, `B` and `generation`, and updates `generationRate`
+5. Copies the returned `SimSnapshot` into `cellsPerEdge`, `A`, `B` and `generation`, and, if the engine is running, records the frame's time and updates `generationRate`
 
 Handling requests before the pause check means Seed and Reset take effect, and redraw, even while paused.
 
-`generationRate` is a rolling average over the last 10 frames (500 generations). It is measured over the time spent in `evolve`, so it reports engine throughput rather than screen frame rate.
+`generationRate` comes from a `GenerationRateMeter`: a rolling average over the last 10 frames (500 generations), timed with `ContinuousClock` over the call to `evolve`, so it reports engine throughput rather than screen frame rate. A paused engine's `evolve` returns without advancing, so only running frames are recorded, and the rate reads 0 while paused. Recording a paused frame used to make the rate spike after Reset.
 
 The task is cancelled in an `isolated deinit`. Views read state through `cellLevel(w:h:)` (one cell) and `getCellLevels()` (the whole grid as `B / (A + B)`).
 
@@ -469,6 +471,7 @@ The icon is an Icon Composer document, `App/AppIcon.icon`. Its working copy is i
 |-------|--------|
 | `SimEngineTests` | Seeded reproducibility, initial state, gather diffusion against the original `DiffusionLink` scatter |
 | `SimRefinementTests` | Grid, timestep and parameter scaling |
+| `GenerationRateMeterTests` | Rolling rate average; frames that advance nothing are ignored |
 | `OtsuThresholdTests`, `IsoContourExtractorTests`, `ContourSimplifierTests` | Threshold choice, contour tracing and decimation |
 | `SVGPathBuilderTests`, `SVGDocumentTests` | Path encoding (checked by parsing it back with `PathDataParser`) and document output |
 | `SizeLimitedVectorizerTests` | Fitting files to a byte budget |
