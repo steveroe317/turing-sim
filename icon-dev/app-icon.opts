@@ -12,8 +12,8 @@ export
 --layers
 --max-bytes 5000
 
---fill "#AE5C26"
---background "#9CEBED"
+--fill "#A9531E"
+--background "#B8F3F4"
 
 --export-dir tmp
 -n appicon
