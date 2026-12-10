@@ -114,19 +114,37 @@ scripts/run-turing-tool export --preset Cerebellum --refine 1 --export-dir tmp
 scripts/run-turing-tool --options-file icon-dev/app-icon.opts
 ```
 
-[`icon-dev/`](icon-dev) holds the app icon's options file, along with others for
-icon variants and for generation and threshold sweeps.
-[docs/svg-export.md](docs/svg-export.md) is the full guide to the options and
-the reasoning behind their defaults.
+[`icon-dev/`](icon-dev) holds the app icon's options file (`app-icon.opts`),
+options files for icon experiments, and `sweep-generation.opts` and
+`sweep-threshold.opts`, which export a pattern across generations or contour
+thresholds. [docs/svg-export.md](docs/svg-export.md) is the full guide to the
+options and the reasoning behind their defaults.
+
+TuringTool depends on Apple's
+[swift-argument-parser](https://github.com/apple/swift-argument-parser), which
+Xcode fetches through Swift Package Manager. The app has no third-party
+dependencies.
 
 ## App icon
 
-The app icon is a pattern from a simulation run. TuringTool generates the
-background and foreground SVG layers, which are the inputs to an icon built in
-Apple's **Icon Composer**, so the icon picks up the system's layered glass
-treatment. The `--layers`, `--crop-side` and `--max-bytes` options exist for
-this work. The icon is in `App/AppIcon.icon`; see
-[icon-dev/README.md](icon-dev/README.md) for how it is made.
+The app icon is a pattern from a simulation run: *Cerebellum*, grown from a
+single central seed for 4,200 generations. TuringTool exports it as one SVG
+path, which is the only layer of an icon built in Apple's **Icon Composer**
+(`App/AppIcon.icon`). Icon Composer supplies the rest:
+
+- the background, a gradient rather than an imported image;
+- the pattern's colour in each appearance: rust on pale aqua by default,
+  lighter orange on dark teal in dark mode, and white for the clear and tinted
+  styles;
+- the Liquid Glass highlights, translucency and shadow.
+
+The pattern layer uses solid fills set in Icon Composer, so the colours in the
+exported SVG don't affect the icon. The colours follow the simulation's own
+orange-on-aqua palette, softened so the two don't shimmer where they meet.
+[icon-dev/icon-design-notes.md](icon-dev/icon-design-notes.md) explains the
+choices, and [icon-dev/README.md](icon-dev/README.md) explains how to regenerate
+the icon. TuringTool's `--layers`, `--crop-side` and `--max-bytes` options were
+added for this work.
 
 ## Project layout
 
@@ -141,10 +159,10 @@ TuringTool/       Command-line tool
 TuringSimTests/   Unit tests (Swift Testing)
 TuringSimUITests/ UI tests
 Configurations/   .xcconfig build settings
-Packages/         Local Swift packages
+Packages/         Local Swift package (SharedAssets: picker colours)
 scripts/          Build and run scripts for TuringTool
-icon-dev/         App icon working files and TuringTool options files
-docs/             Architecture and SVG export documentation
+icon-dev/         App icon working copy, design notes and TuringTool options files
+docs/             Architecture, SVG export guide and code reviews
 ```
 
 ## License

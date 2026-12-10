@@ -10,8 +10,11 @@ The tool depends on [swift-argument-parser], already referenced in
 linked into the **TuringTool** target only. The resolved version is pinned in
 `TuringSim.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`.
 
-`TuringTool/main.swift` has been removed. Swift forbids `@main` in a file with
-that name, so the entry point is now `TuringTool/TuringTool.swift`.
+The entry point is `TuringTool/TuringTool.swift`. It can't be called
+`main.swift`, because Swift forbids `@main` in a file with that name.
+
+From the repo root, `scripts/build-turing-tool` builds the tool in Release into
+`.build/`, and `scripts/run-turing-tool` runs that build with any arguments.
 
 [swift-argument-parser]: https://github.com/apple/swift-argument-parser
 
@@ -48,8 +51,8 @@ turingtool export --generations 12000 --export-step 1000 --export-dir frames
 | `--layers` | off | Also write `-background` / `-foreground` files. With `--background none` only the foreground is written |
 | `--options-file` | none | Read options from a file, spliced in where it appears; repeatable |
 
-Build the tool in Release (`xcodebuild -scheme TuringTool -configuration
-Release`, or Product → Build For → Profiling) before a refined run. `--refine 2`
+Build the tool in Release (`scripts/build-turing-tool`, or Product → Build
+For → Profiling) before a refined run. `--refine 2`
 is about 3.9 × 10⁹ cell updates, which takes minutes at `-Onone`. The tool logs
 the cell-update count before it starts.
 
@@ -121,7 +124,9 @@ The path data is also written compactly. Segments are relative (`l`, `c`,
 `s`) between coordinates already rounded to `--decimals`, so positions never
 drift. Catmull-Rom curves are C1, so every segment after the first uses the
 `s` shorthand, whose implied first control point is the exact reflection.
-Leading zeros and redundant separators are dropped.
+Leading zeros and redundant separators are dropped. This makes a file 2.5–4×
+smaller than absolute `C` commands with identical geometry: the refine-1
+baseline went from 29.9 KB to 15.5 KB.
 
 Where a shape is cut off by a crop or the canvas edge, its contour runs along
 the field's border. Those runs are written as straight `l` segments, and the
@@ -129,9 +134,7 @@ curves on either side meet them with one-sided tangents, as at the ends of an
 open spline. Without this, Catmull-Rom bends at the corner and leaves a notch
 or a sliver along the edge. Decimation always keeps the points where a contour
 joins or leaves the border, so a run's end can't merge with a crossing just
-inside the edge. This makes a file 2.5–4×
-smaller than absolute `C` commands with identical geometry: the refine-1
-baseline went from 29.9 KB to 15.5 KB.
+inside the edge.
 
 ### Icon Composer size budget
 
@@ -237,61 +240,42 @@ turingtool export --preset Cerebellum --refine 2 \
 ```
 
 This writes `icon-06000.svg`, `icon-06000-background.svg` and
-`icon-06000-foreground.svg`. Import
-the two layer files into Icon Composer as separate layers and let it apply the
-glass material. Do not bake shadows, gradients or highlights into the artwork —
-iOS 27 applies refraction per layer group, and pre-shaded layers fight it.
+`icon-06000-foreground.svg`. Import the foreground file into Icon Composer as a
+layer, put it in a group, and let Icon Composer apply the glass material. Don't
+bake shadows, gradients or highlights into the artwork: iOS 27 applies
+refraction per layer group, and pre-shaded layers fight it.
 
-## Architecture notes
+You usually don't need the background file. Icon Composer's own fill, a solid
+colour or gradient that can vary for dark mode, makes a better background than
+an imported flat square. Likewise, set the pattern's colour in Icon Composer as
+a Solid fill for each appearance rather than relying on `--fill`. Icon
+Composer's Automatic fill takes the colour baked into the SVG, while Solid fills
+are kept when you replace the image with a new export. With `--background none`,
+`--layers` writes only the foreground file.
 
-Reusable pieces live in `Core/` so the app can gain an export feature later
-without moving code:
+The TuringSim app icon is built this way. Its options are in
+`icon-dev/app-icon.opts`: centre seeding at 4,200 generations, with no crop,
+because the medallion is the motif. See [icon-dev/README.md](../icon-dev/README.md)
+for the steps and
+[icon-dev/icon-design-notes.md](../icon-dev/icon-design-notes.md) for the
+colours.
 
-| File | Role |
-|------|------|
-| `ScalarField` | Grid of samples; `levels(of:)` wraps a snapshot |
-| `FieldPoint` | Point in cell units, free of CoreGraphics |
-| `FieldRegion` | Crop window in cell units |
-| `OtsuThreshold` | Isoline level selection |
-| `IsoContour` | One traced ring |
-| `IsoContourExtractor` | Marching squares, edge-keyed joining |
-| `ContourSimplifier` | Ramer-Douglas-Peucker |
-| `SVGPathBuilder` | Catmull-Rom → cubic Bézier, compact relative path data |
-| `SVGDocument` | SVG wrapper and layer splitting |
-| `PatternVectorizer` | The whole pipeline as one value type; `trace` then `render` |
-| `SizeLimitedVectorizer` | Bisects the tolerance to fit `--max-bytes` |
-| `OptionsFile` | Tokenizes and expands `--options-file` before parsing |
-| `SimRefinement` | Grid/timestep scaling |
-| `SimPreset` | Canonical `(f, k)` table |
-| `SeededGenerator` | SplitMix64, for reproducible runs |
+## Code
 
-These are listed in the `TuringTool` membership exceptions in
-`project.pbxproj`. A new Core file needs adding there to reach the tool;
-anything added under `TuringTool/` is picked up automatically, because that
-folder is a synchronized root group.
+[architecture.md](architecture.md#turingtool-and-svg-export) describes the
+tool's structure and the vectorisation pipeline. Two rules matter when changing
+it:
 
-**Shared Core types must be `nonisolated`.** The app target builds with
-`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` and the tool does not. An
-unannotated struct in `Core/` is therefore `@MainActor` in the app, and
-`SimEngine`, which runs on `@SimActor`, can't use it. Declare new Core value
-types as `nonisolated struct` / `nonisolated enum`.
+- **New Core files need adding to the tool.** `TuringTool/` is a synchronised
+  folder, so files added there are built automatically. Core files reach the
+  tool only through the `TuringTool` membership exceptions in
+  `project.pbxproj`.
+- **Shared Core types must be `nonisolated`.** The app target builds with
+  `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` and the tool does not. An
+  unannotated struct in `Core/` is therefore `@MainActor` in the app, and
+  `SimEngine`, which runs on `@SimActor`, can't use it. Declare new Core value
+  types as `nonisolated struct` / `nonisolated enum`.
 
-Unit tests for the pipeline, plus a check that the gather Laplacian matches
-the old `DiffusionLink` scatter, are in `TuringSimTests/`.
-
-### Diffusion
-
-`SimEngine` now applies the 9-point Laplacian directly as a gather instead of
-walking precomputed `DiffusionLink` adjacency lists. The stencil is symmetric
-under offset negation, so the two are arithmetically identical — verified to
-floating-point rounding — but the gather drops one heap allocation per cell and
-the pointer chase that went with it. At 402² that was 161,604 nested arrays
-traversed every generation.
-
-### Known loose ends
-
-- `SimSelectView` builds its menu from `TuringMapLabels.labels.keys`, so the
-  order changes from launch to launch. Iterating `SimPreset.all` would make it
-  stable.
-- `architecture.md` documents a `SimEngine.snapshots()` AsyncStream that is not
-  in the source.
+Unit tests for the pipeline and options files, plus a check that the engine's
+gather Laplacian matches the old `DiffusionLink` scatter, are in
+`TuringSimTests/`.
